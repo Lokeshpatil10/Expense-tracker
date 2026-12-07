@@ -1,17 +1,14 @@
-# Business Rules
-1. Every transaction must belong to a user.
-2. A user must only be able to view or modify their own private transactions.
-3. A budget belongs to one user and one expense category.
-4. Income must not be counted as an expense.
-5. A shared expense must maintain information about all participants and their individual shares.
-6. A payment request is not the same as a completed payment.
-7. Deleting a user must not accidentally destroy financial records needed by other users.
-8. transaction may/may not have expense category.
-9. Transaction amounts must be positive.
-10. Every shared expense must have valid participant allocations.
-11. A user cannot participate in a shared expense without authorization.
-12. Payment settlement must be traceable.
-13. A transaction must have a currency.
+# Features 
+1. Authentication
+2. Crud operations on transactions
+3. Set budgets for different categories of expenses(income eill be a category to)
+4. Budget alerts
+5. Analytics monthly reporting
+6. Dark mode
+7. Search transaction filtering
+8. Exporting to csv(probably)
+9. Currency converter
+10. Payment requests(split,payment tool, confirmation, transaction creation)
 
 # Actors : user
 
@@ -20,7 +17,7 @@
 # Functional Requirements: Expense Tracker & Sharing Platform
 
 ## 1. Authentication
-- **FR-1.1 User Registration:** Users can create an account using an email address or phone number and password, or sign up via third-party OAuth providers (e.g., Google).
+- **FR-1.1 User Registration:** Users can create an account using an email address or phone number and password, or sign up via third-party OAuth2 providers (e.g., Google).
 - **FR-1.2 User Login & Logout:** Registered users can authenticate with valid credentials and terminate active sessions securely.
 - **FR-1.3 Password Recovery:** Users can request a password reset link via email and set a new password after token verification.
 - **FR-1.4 Session & Access Control:** The system maintains authenticated user sessions and restricts access to private transactions, budgets, and messages to authorized users only.
@@ -35,7 +32,7 @@
 ## 3. Category Budgets
 - **FR-3.1 Create & Edit Budgets:** Users can set periodic (e.g., monthly) target limits for individual expense categories and set target goals/baselines for an category.
 - **FR-3.2 Category Management:** Users can select default categories or create custom categories assigned to either `Expense` or `Income`.
-- **FR-3.3 Budget Progress Tracking:** The system calculates real-time spending against each expense budget and tracks actual inflows against the target income.
+- **FR-3.3 Budget Progress Tracking:** The system calculates real-time spending against each expense budget and tracks actual inflows against the income goal.
 
 ## 4. Budget Alerts
 - **FR-4.1 Configurable Thresholds:** Users can define alert thresholds (e.g., 75%, 90%, and 100% of a category budget).
@@ -67,5 +64,32 @@
 ## 10. User Messaging, Split Sharing, Payment Links & Payment Confirmation
 - **FR-10.1 Direct Messaging:** Users can send and receive notifications from other users regarding shared expenses, splits, or due amounts.
 - **FR-10.2 Split & Due Amount Sharing:** user can split the due amount through equally ,doudge, percentage, custom amount entering.
-- **FR-10.3 Payment Link Attachment:** Users can attach a payment link (deep link or payment gateway checkout link) to a message or due-amount prompt so the recipients can pay directly.
+- **FR-10.3 Payment Link Attachment:** Users can attach a payment link (deep link or payment gateway checkout link or UPI ID) to a message or due-amount prompt so the recipients can pay directly.
 - **FR-10.4 Payment Confirmation & Settlement Sync:** The system records payment confirmation (via payment webhook/callback and/or manual payer/payee confirmation), marks the due amount as settled/partially paid, notifies both users, and updates shared balances.
+
+# Business Rules        
+1. Every transaction must belong to a user.
+2. A user must only be able to view or modify their own private transactions.
+3. A budget belongs to one user and one expense category.
+4. Income must not be counted as an expense.
+5. A shared expense must maintain information about all participants and their individual shares.
+6. A payment request is not the same as a completed payment.
+7. Deleting a user must not accidentally destroy financial records needed by other users.
+8. transaction may/may not have expense category.
+9. Transaction amounts must be positive.
+10. Every shared expense must have valid participant allocations.
+11. A user cannot participate in a shared expense without authorization.
+12. Payment settlement must be traceable.
+13. A transaction must have a currency.
+14. available funds and income completely optional
+
+
+# product-design related to balancing income,expenses,available funds,category budget
+1. Income recording should be optional.
+2. Opening available funds should be optional.
+3. Category budgets represent spending limits, not actual funds.
+4. Payments received increase available funds.
+5. Payments made decrease available funds.
+6. Ordinary expenses decrease available funds.
+7. Ordinary income increases available funds.
+8. Savings analytics should be calculated separately from available funds.
