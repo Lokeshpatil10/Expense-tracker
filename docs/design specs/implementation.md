@@ -28,6 +28,7 @@ The sequence I recommend is:
 5. Notifications and background processing
    Notification persistence, outbox, Celery workers, email delivery, retries.
 6. Analytics and dashboard
+
    Monthly reports, expense breakdowns, dashboard APIs.
 7. CSV export
    Filtered exports and background processing for large exports.
