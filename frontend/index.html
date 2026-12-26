@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExpenseFlow</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div class="app">
+    <!-- Login / Register View -->
+    <div id="auth-view" class="view active">
+      <div class="auth-card">
+        <h1>ExpenseFlow</h1>
+        <p class="subtitle">Personal finance & expense sharing</p>
+
+        <div class="tabs">
+          <button class="tab active" data-tab="login">Login</button>
+          <button class="tab" data-tab="register">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="form active">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input type="email" id="login-email" required />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Login</button>
+          <div class="divider"><span>or</span></div>
+          <div id="google-login-btn" class="google-btn-container"></div>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="form">
+          <div class="field">
+            <label for="register-name">Display Name</label>
+            <input type="text" id="register-name" required />
+          </div>
+          <div class="field">
+            <label for="register-email">Email</label>
+            <input type="email" id="register-email" required />
+          </div>
+          <div class="field">
+            <label for="register-password">Password</label>
+            <input type="password" id="register-password" required minlength="6" />
+          </div>
+          <div class="field">
+            <label for="register-phone">Phone (optional)</label>
+            <input type="tel" id="register-phone" />
+          </div>
+          <div class="field">
+            <label for="register-currency">Currency</label>
+            <input type="text" id="register-currency" value="INR" />
+          </div>
+          <button type="submit" class="btn btn-primary">Register</button>
+          <div class="divider"><span>or</span></div>
+          <div id="google-register-btn" class="google-btn-container"></div>
+        </form>
+
+        <div id="auth-message" class="message"></div>
+      </div>
+    </div>
+
+    <!-- Dashboard View -->
+    <div id="dashboard-view" class="view">
+      <header class="topbar">
+        <h2>ExpenseFlow</h2>
+        <div class="user-info">
+          <span id="user-name"></span>
+          <button id="logout-btn" class="btn btn-outline">Logout</button>
+        </div>
+      </header>
+      <main class="dashboard">
+        <div class="card">
+          <h3>Profile</h3>
+          <div id="profile-info"></div>
+          <button id="edit-profile-btn" class="btn btn-secondary">Edit Profile</button>
+        </div>
+        <div class="card">
+          <h3>Quick Actions</h3>
+          <p>More features coming soon. Your auth is working.</p>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

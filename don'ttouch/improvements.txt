@@ -1,0 +1,3 @@
+ˀOne improvement: Google's tokeninfo endpoint is useful for development and debugging, but Google's recommended production approach is local ID-token verification using Google's public signing keys and a suitable verification library.
+
+Timing Attacks
