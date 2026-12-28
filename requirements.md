@@ -132,7 +132,7 @@ ExpenseFlow is a multi-user personal finance and expense-sharing platform. A use
 16. Ordinary income increases a tracked available balance; ordinary expenses decrease it.
 17. Shared settlements affect the tracked movement of funds but must not be double-counted as new income/expense in savings analytics.
 18. Any displayed available balance is a user-maintained estimate based on recorded opening funds and activity, not a verified bank balance unless a bank integration is added.
-19. Category deletion should be archival/deactivation by default so historical transactions retain their category association.
+19. Category deletion permanently removes the category; existing transactions remain and have their category cleared.
 20. Business operations that require multiple database writes (e.g. shared expense plus participants) must be atomic.
 
 ## 6. Product rules: income, expenses, budgets, and available funds

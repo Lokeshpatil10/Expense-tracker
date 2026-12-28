@@ -163,7 +163,7 @@ class TestGoogleOAuth:
             "/api/v1/auth/google", json={"id_token": "invalid_token"}
         )
         assert response.status_code == 401
-        assert "Invalid Google ID token" in response.json()["detail"]
+        assert "Invalid Google ID token" in response.json()["error"]["message"]
 
     @patch("app.integrations.google_oauth.verify_google_id_token")
     def test_google_oauth_links_to_existing_email_account(self, mock_verify, client):

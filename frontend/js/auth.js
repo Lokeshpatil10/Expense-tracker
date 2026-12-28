@@ -19,9 +19,12 @@ function isLoggedIn() {
   return !!getToken();
 }
 
+let currentUser = null;
+
 async function loadDashboard() {
   try {
     const user = await api.getProfile();
+    currentUser = user;
     document.getElementById("user-name").textContent = user.display_name || user.email;
     const info = document.getElementById("profile-info");
     info.innerHTML = `
@@ -35,6 +38,17 @@ async function loadDashboard() {
   } catch (e) {
     clearToken();
     showView("auth-view");
+    return;
+  }
+
+  if (typeof initializeCategories === "function") {
+    await initializeCategories();
+  }
+  if (typeof initializeTransactions === "function") {
+    await initializeTransactions();
+  }
+  if (typeof initializeAvailableFunds === "function") {
+    await initializeAvailableFunds();
   }
 }
 
@@ -45,6 +59,7 @@ async function logout() {
     // Local logout still succeeds if the server request fails.
   } finally {
     clearToken();
+    currentUser = null;
     showView("auth-view");
   }
 }

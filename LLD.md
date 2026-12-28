@@ -44,7 +44,7 @@ flowchart LR
 | Authentication | Registration, login, logout/session lifecycle, password reset, OAuth callback, token validation | User credentials and auth identities |
 | Users | Profile, preferred currency, theme | User preferences |
 | Transactions | Create/read/update/delete, history, search/filter | Personal transactions |
-| Categories | Default/custom categories, type, archive | Categories |
+| Categories | Default/custom categories, type, update, delete | Categories |
 | Budgets | Periodic limits, progress calculation, threshold evaluation | Budgets and threshold events |
 | Analytics | Monthly totals, category breakdowns, trends | Read-only aggregation across transactions |
 | Shared Expenses | Create expense, calculate shares, participant access, payment-status workflow | Shared expense and participants |
@@ -138,16 +138,17 @@ flowchart TD
 | Auth | `POST /api/v1/auth/password-reset/confirm` | Reset token and new password | Token-based |
 | Auth | `GET /api/v1/auth/google/start` | Begin OAuth flow | Public |
 | Users | `GET /api/v1/users/me` | Current profile | Authenticated |
-| Users | `PATCH /api/v1/users/me` | Update preferences/profile | Authenticated |
+| Users | `PATCH /api/v1/users/me` | Update preferences/profile, optional opening funds | Authenticated |
+| Users | `GET /api/v1/users/me/available-funds` | Tracked available funds estimate for matching currency | Authenticated |
 | Transactions | `POST /api/v1/transactions` | amount, type, currency, date, optional category/description | Authenticated |
 | Transactions | `GET /api/v1/transactions` | filters + page/limit or cursor | Owner only |
 | Transactions | `GET /api/v1/transactions/{id}` | Transaction detail | Owner only |
 | Transactions | `PATCH /api/v1/transactions/{id}` | Partial fields | Owner only |
 | Transactions | `DELETE /api/v1/transactions/{id}` | Delete/archive | Owner only |
-| Categories | `GET /api/v1/categories` | List active categories | Authenticated |
+| Categories | `GET /api/v1/categories` | List categories | Authenticated |
 | Categories | `POST /api/v1/categories` | name, type | Authenticated |
-| Categories | `PATCH /api/v1/categories/{id}` | Update name/status | Owner only |
-| Categories | `DELETE /api/v1/categories/{id}` | Archive category | Owner only |
+| Categories | `PATCH /api/v1/categories/{id}` | Update name/type (type changes blocked while transactions use it) | Owner only |
+| Categories | `DELETE /api/v1/categories/{id}` | Delete category and clear transaction links | Owner only |
 | Budgets | `GET /api/v1/budgets` | Period/category filters | Authenticated |
 | Budgets | `POST /api/v1/budgets` | category, limit, period, thresholds | Authenticated |
 | Budgets | `PATCH /api/v1/budgets/{id}` | Update limit/thresholds | Owner only |
@@ -406,7 +407,7 @@ Implement in vertical slices: each milestone should include schema/migration, se
 
 1. **Foundation:** repository, configuration, environment variables, FastAPI app, PostgreSQL connection, SQLAlchemy, Alembic, health endpoint, test setup.
 2. **Authentication and users:** registration, password hashing, login/session strategy, current-user dependency, profile/preferences, authorization tests.
-3. **Categories and transactions:** category CRUD/archive, transaction CRUD, ownership checks, validation, pagination, transaction filters.
+3. **Categories and transactions:** category CRUD, transaction CRUD, ownership checks, validation, pagination, transaction filters.
 4. **Budgets:** budget CRUD, period calculations, spending progress, threshold configuration, concurrency-safe alert-event uniqueness.
 5. **Notifications and background jobs:** notification persistence, outbox dispatcher, Celery worker, email adapter, retry/idempotency tests.
 6. **Analytics and dashboard:** monthly summaries, category aggregation, dashboard endpoint, cache only after measuring query needs.

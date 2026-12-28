@@ -82,9 +82,160 @@
           <div id="profile-info"></div>
           <button id="edit-profile-btn" class="btn btn-secondary">Edit Profile</button>
         </div>
+
         <div class="card">
-          <h3>Quick Actions</h3>
-          <p>More features coming soon. Your auth is working.</p>
+          <h3>Available Funds</h3>
+          <div id="available-funds-summary" class="summary-grid">
+            <div class="summary-item">
+              <span class="summary-label">Tracked available funds</span>
+              <strong id="available-funds-balance">—</strong>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Recorded income</span>
+              <strong id="available-funds-income">—</strong>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Recorded expenses</span>
+              <strong id="available-funds-expenses">—</strong>
+            </div>
+          </div>
+          <p id="available-funds-note" class="muted-text"></p>
+          <form id="opening-funds-form" class="inline-form opening-funds-form">
+            <div class="field">
+              <label for="opening-amount">Opening available funds (optional)</label>
+              <input type="number" id="opening-amount" step="0.01" placeholder="e.g. 10000.00" />
+            </div>
+            <div class="field">
+              <label for="opening-currency">Currency</label>
+              <input type="text" id="opening-currency" maxlength="3" placeholder="INR" />
+            </div>
+            <button type="submit" class="btn btn-primary">Save</button>
+            <button type="button" id="opening-clear-btn" class="btn btn-outline">Clear</button>
+          </form>
+          <div id="available-funds-message" class="message"></div>
+        </div>
+
+        <div class="card">
+          <h3>Categories</h3>
+          <form id="category-form" class="inline-form">
+            <div class="field">
+              <label for="category-name">Category name</label>
+              <input type="text" id="category-name" maxlength="60" required />
+            </div>
+            <div class="field">
+              <label for="category-type">Type</label>
+              <select id="category-type">
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <button type="submit" id="category-submit-btn" class="btn btn-primary">Add Category</button>
+              <button type="button" id="category-cancel-btn" class="btn btn-outline hidden">Cancel</button>
+            </div>
+          </form>
+          <div id="category-message" class="message"></div>
+          <ul id="category-list" class="item-list"></ul>
+          <div id="category-pagination" class="pagination hidden">
+            <button id="category-prev-btn" class="btn btn-outline" type="button">Previous</button>
+            <span id="category-page-info"></span>
+            <button id="category-next-btn" class="btn btn-outline" type="button">Next</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 id="transaction-form-title">Add Transaction</h3>
+          <form id="transaction-form" class="transaction-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="tx-amount">Amount</label>
+                <input type="number" id="tx-amount" step="0.01" min="0.01" required />
+              </div>
+              <div class="field">
+                <label for="tx-type">Type</label>
+                <select id="tx-type">
+                  <option value="expense">Expense</option>
+                  <option value="income">Income</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="tx-category">Category</label>
+                <select id="tx-category"></select>
+              </div>
+              <div class="field">
+                <label for="tx-date">Date</label>
+                <input type="date" id="tx-date" required />
+              </div>
+              <div class="field">
+                <label for="tx-currency">Currency</label>
+                <input type="text" id="tx-currency" maxlength="3" required />
+              </div>
+              <div class="field">
+                <label for="tx-payment-method">Payment method</label>
+                <input type="text" id="tx-payment-method" maxlength="30" />
+              </div>
+              <div class="field field-wide">
+                <label for="tx-description">Description</label>
+                <input type="text" id="tx-description" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" id="tx-submit-btn" class="btn btn-primary">Add Transaction</button>
+              <button type="button" id="tx-cancel-btn" class="btn btn-outline hidden">Cancel</button>
+            </div>
+          </form>
+          <div id="transaction-message" class="message"></div>
+
+          <h3 class="section-heading">Search &amp; Filter</h3>
+          <form id="transaction-filter-form" class="filter-form">
+            <div class="form-grid">
+              <div class="field field-wide">
+                <label for="filter-q">Keyword</label>
+                <input type="search" id="filter-q" placeholder="Description or category" />
+              </div>
+              <div class="field">
+                <label for="filter-type">Type</label>
+                <select id="filter-type">
+                  <option value="">All</option>
+                  <option value="expense">Expense</option>
+                  <option value="income">Income</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="filter-category">Category</label>
+                <select id="filter-category"></select>
+              </div>
+              <div class="field">
+                <label for="filter-date-from">Date from</label>
+                <input type="date" id="filter-date-from" />
+              </div>
+              <div class="field">
+                <label for="filter-date-to">Date to</label>
+                <input type="date" id="filter-date-to" />
+              </div>
+              <div class="field">
+                <label for="filter-min-amount">Min amount</label>
+                <input type="number" id="filter-min-amount" step="0.01" min="0" />
+              </div>
+              <div class="field">
+                <label for="filter-max-amount">Max amount</label>
+                <input type="number" id="filter-max-amount" step="0.01" min="0" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Apply Filters</button>
+              <button type="button" id="filter-clear-btn" class="btn btn-outline">Clear</button>
+            </div>
+          </form>
+
+          <h3 class="section-heading">Transactions</h3>
+          <div id="transaction-summary" class="muted-text"></div>
+          <div id="transaction-list"></div>
+          <div id="transaction-pagination" class="pagination hidden">
+            <button id="transaction-prev-btn" class="btn btn-outline" type="button">Previous</button>
+            <span id="transaction-page-info"></span>
+            <button id="transaction-next-btn" class="btn btn-outline" type="button">Next</button>
+          </div>
         </div>
       </main>
     </div>
@@ -93,5 +244,8 @@
   <script src="js/api.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/login.js"></script>
+  <script src="js/categories.js"></script>
+  <script src="js/transactions.js"></script>
+  <script src="js/availableFunds.js"></script>
 </body>
 </html>

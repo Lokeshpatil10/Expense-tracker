@@ -29,3 +29,6 @@ test.db
 .pytest_cache/
 .coverage
 htmlcov/
+
+
+improvements.txt

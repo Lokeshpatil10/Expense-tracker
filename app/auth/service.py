@@ -6,6 +6,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+import app.categories.service
 import app.users.repository
 from app.auth import exceptions, repository, schemas, security
 from app.integrations import google_oauth
@@ -27,6 +28,7 @@ def register_user(db: Session, user_data: schemas.UserRegister) -> user_model.Us
         preferred_currency=user_data.preferred_currency,
         theme=user_data.theme,
     )
+    app.categories.service.seed_default_categories(db, user.id)
     db.commit()
     db.refresh(user)
     return user
@@ -85,6 +87,7 @@ def authenticate_google_user(
         preferred_currency="INR",
         theme="system",
     )
+    app.categories.service.seed_default_categories(db, new_user.id)
     repository.create_auth_identity(db, new_user.id, provider, provider_subject)
     db.commit()
     db.refresh(new_user)

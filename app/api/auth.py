@@ -1,11 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app import database
 from app.api import deps
 from app.auth import exceptions, schemas, service
+from app.core import errors
 from app.models import user as user_model
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
@@ -25,8 +26,10 @@ def register_endpoint(
     try:
         user = service.register_user(db, user_data)
     except exceptions.EmailAlreadyRegisteredError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        raise errors.APIError(
+            status_code=status.HTTP_409_CONFLICT,
+            code="EMAIL_ALREADY_REGISTERED",
+            message=str(exc),
         ) from exc
     return _build_token_response(user)
 
@@ -39,8 +42,10 @@ def login_endpoint(
     try:
         user = service.authenticate_user(db, user_data)
     except exceptions.AuthenticationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)
+        raise errors.APIError(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="INVALID_CREDENTIALS",
+            message=str(exc),
         ) from exc
     return _build_token_response(user)
 
@@ -53,8 +58,10 @@ def google_auth_endpoint(
     try:
         user = service.authenticate_google_user(db, google_request)
     except exceptions.AuthenticationError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)
+        raise errors.APIError(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="AUTHENTICATION_FAILED",
+            message=str(exc),
         ) from exc
     return _build_token_response(user)
 

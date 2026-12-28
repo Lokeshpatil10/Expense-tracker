@@ -14,7 +14,7 @@
 - Use database transactions for operations that write multiple related rows.
 - Use constraints for row-level invariants; use service validation/transaction logic for cross-row rules.
 - Avoid storing values that can be reliably derived (e.g. amount spent, paid participant count).
-- Archive categories instead of deleting historical references.
+- Deleting a category clears the category reference on historical transactions.
 - Use `NUMERIC` for amounts and explicit ISO currency codes.
 - The schema includes operational fields required by LLD: notification delivery state and transactional outbox.
 
@@ -54,6 +54,8 @@ erDiagram
 | `phone_number` | VARCHAR(20) | Yes | Unique when present |
 | `password_hash` | TEXT | Yes | Null only for OAuth-only account |
 | `preferred_currency` | CHAR(3) | No | ISO currency code; default e.g. `INR` |
+| `opening_available_funds` | NUMERIC(14,2) | Yes | Optional opening available funds; `NULL` means not supplied |
+| `opening_funds_currency` | CHAR(3) | Yes | Currency for opening funds; required when `opening_available_funds` is set |
 | `theme` | VARCHAR(10) | No | `system`, `light`, `dark` |
 | `is_active` | BOOLEAN | No | Default true; deactivate rather than cascading deletion |
 | `created_at` | TIMESTAMPTZ | No | Default now |
@@ -64,6 +66,7 @@ erDiagram
 - Unique indexes on normalized `email` and `phone_number` when non-null.
 - At least one verified contact method or a linked auth identity must exist; enforce in service logic or a carefully designed database constraint.
 - `theme` limited to supported values.
+- `opening_available_funds` and `opening_funds_currency` must either both be `NULL` or both be set.
 - Do not cascade-delete shared financial records when a user is deactivated.
 
 ### 3.2 `auth_identities`
@@ -112,12 +115,11 @@ Unique constraint: (`provider`, `provider_subject`). A user may have multiple li
 | `user_id` | UUID | No | FK -> users.id |
 | `name` | VARCHAR(60) | No | Category name |
 | `type` | VARCHAR(10) | No | `expense` or `income` |
-| `is_active` | BOOLEAN | No | Default true; archive by setting false |
 | `created_at` | TIMESTAMPTZ | No | Default now |
 | `updated_at` | TIMESTAMPTZ | No | Updated on change |
 
 Unique: (`user_id`, `name`) (case-insensitive uniqueness can use a functional unique index on `lower(name)`).  
-A category can exist without a budget. A category may be archived while old transactions retain the reference.
+A category can exist without a budget. Deleting a category sets the category reference on old transactions to `NULL` while the transactions remain.
 
 **Default categories:** simplest initial approach is to seed standard categories for each new user. A later design can add system-owned categories if shared global defaults become necessary.
 
@@ -332,7 +334,7 @@ Create indexes based on actual query patterns and verify with `EXPLAIN ANALYZE`;
 
 - User account deletion should first deactivate the account and follow a deliberate anonymization/retention policy.
 - Do not cascade-delete shared expenses, participant rows, or messages needed by other participants.
-- Category deletion should archive (`is_active = false`); historical transactions keep the category reference.
+- Category deletion is a hard delete; the foreign key `ON DELETE SET NULL` clears `category_id` on historical transactions.
 - Transaction deletion policy must be finalized before implementation: soft delete is safer for auditability and recalculation.
 - Notification and outbox retention/cleanup can be implemented as scheduled maintenance after core behavior is stable.
 
