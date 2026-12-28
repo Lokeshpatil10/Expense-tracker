@@ -1,35 +1,23 @@
 from typing import Annotated
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
-from uuid import UUID
 
-from app.database import get_db
-from app.models.user import User
-from app.auth.security import decode_access_token
-from app.users.repository import get_user_by_id
+from app import database
+from app.auth import exceptions, service
+from app.models import user as user_model
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+OAUTH2_SCHEME = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+
 
 def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
-    db: Annotated[Session, Depends(get_db)]
-):
-    user_id = decode_access_token(token)
-    if not user_id:
+    token: Annotated[str, Depends(OAUTH2_SCHEME)],
+    db: Annotated[Session, Depends(database.get_db)],
+) -> user_model.User:
+    try:
+        return service.get_current_user(db, token)
+    except exceptions.AuthenticationError as exc:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token"
-        )
-    user = get_user_by_id(db, UUID(user_id))
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found"
-        )
-    if not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Inactive user"
-        )
-    return user
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)
+        ) from exc

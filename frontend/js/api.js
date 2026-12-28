@@ -30,6 +30,7 @@ const api = {
   register: (payload) => apiRequest("/auth/register", { method: "POST", body: JSON.stringify(payload) }),
   login: (payload) => apiRequest("/auth/login", { method: "POST", body: JSON.stringify(payload) }),
   googleAuth: (idToken) => apiRequest("/auth/google", { method: "POST", body: JSON.stringify({ id_token: idToken }) }),
+  logout: () => apiRequest("/auth/logout", { method: "POST" }),
   getProfile: () => apiRequest("/users/me"),
   updateProfile: (payload) => apiRequest("/users/me", { method: "PATCH", body: JSON.stringify(payload) }),
 };

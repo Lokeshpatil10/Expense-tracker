@@ -70,9 +70,16 @@ body {
 
 .google-btn-container { display: flex; justify-content: center; }
 
+.link-btn {
+  display: block; margin: 10px auto 0; background: none; border: none;
+  padding: 0; color: var(--primary); font-size: 13px; cursor: pointer;
+}
+.link-btn:hover { text-decoration: underline; }
+
 .message { margin-top: 12px; font-size: 14px; text-align: center; }
 .message.error { color: var(--danger); }
 .message.success { color: var(--success); }
+.message.info { color: var(--muted); }
 
 /* Dashboard */
 .topbar {

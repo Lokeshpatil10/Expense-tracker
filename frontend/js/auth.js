@@ -38,9 +38,15 @@ async function loadDashboard() {
   }
 }
 
-function logout() {
-  clearToken();
-  showView("auth-view");
+async function logout() {
+  try {
+    await api.logout();
+  } catch (e) {
+    // Local logout still succeeds if the server request fails.
+  } finally {
+    clearToken();
+    showView("auth-view");
+  }
 }
 
 function handleGoogleCredential(response) {

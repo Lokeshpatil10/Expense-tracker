@@ -1,0 +1,22 @@
+[tool.ruff]
+line-length = 88
+target-version = "py39"
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # Style errors
+    "F",    # Python errors
+    "I",    # Import sorting
+    "UP",   # Python upgrade suggestions
+    "B",    # Common bug patterns
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_functions = "test_*"

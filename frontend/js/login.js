@@ -1,6 +1,13 @@
 document.addEventListener("DOMContentLoaded", () => {
   const loginForm = document.getElementById("login-form");
   const registerForm = document.getElementById("register-form");
+  const forgotPasswordBtn = document.getElementById("forgot-password-btn");
+
+  if (forgotPasswordBtn) {
+    forgotPasswordBtn.addEventListener("click", () => {
+      showMessage("Password reset is a future feature.", "info");
+    });
+  }
 
   if (loginForm) {
     loginForm.addEventListener("submit", async (e) => {

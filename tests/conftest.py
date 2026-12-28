@@ -2,8 +2,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from app.main import app
-from app.database import Base, get_db
+
+from app import database, main, models
 
 SQLALCHEMY_TEST_DATABASE_URL = "sqlite:///./test.db"
 
@@ -15,7 +15,7 @@ TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engin
 
 @pytest.fixture(scope="module")
 def test_db():
-    Base.metadata.create_all(bind=engine)
+    models.Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
     try:
         yield db
@@ -26,12 +26,9 @@ def test_db():
 @pytest.fixture(scope="module")
 def client(test_db):
     def override_get_db():
-        try:
-            yield test_db
-        finally:
-            pass
+        yield test_db
 
-    app.dependency_overrides[get_db] = override_get_db
-    client = TestClient(app)
+    main.app.dependency_overrides[database.get_db] = override_get_db
+    client = TestClient(main.app)
     yield client
-    app.dependency_overrides.clear()
+    main.app.dependency_overrides.clear()

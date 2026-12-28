@@ -1,32 +1,36 @@
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.api.deps import get_current_user
-from app.models.user import User
-from app.users.schemas import UserResponse, UserUpdate
+from app import database
+from app.api import deps
+from app.models import user as user_model
+from app.users import exceptions, schemas, service
 
 router = APIRouter(prefix="/users", tags=["users"])
 
-@router.get("/me", response_model=UserResponse)
-def read_current_user(current_user: Annotated[User, Depends(get_current_user)]):
-    return UserResponse(
-        id=str(current_user.id),
-        display_name=current_user.display_name,
-        email=current_user.email,
-        phone_number=current_user.phone_number,
-        preferred_currency=current_user.preferred_currency,
-        theme=current_user.theme,
-        is_active=current_user.is_active,
-        created_at=current_user.created_at
-    )
 
-@router.patch("/me", response_model=UserResponse)
-def update_current_user(
-    update_data: UserUpdate,
-    db: Annotated[Session, Depends(get_db)],
-    current_user: Annotated[User, Depends(get_current_user)]
-):
-    from app.users import service as user_service
-    return user_service.update_user_profile(db, current_user.id, update_data)
+@router.get("/me", response_model=schemas.UserResponse)
+def read_current_user_endpoint(
+    current_user: Annotated[user_model.User, Depends(deps.get_current_user)],
+) -> schemas.UserResponse:
+    return schemas.UserResponse.model_validate(current_user)
+
+
+@router.patch("/me", response_model=schemas.UserResponse)
+def update_current_user_endpoint(
+    update_data: schemas.UserUpdate,
+    db: Annotated[Session, Depends(database.get_db)],
+    current_user: Annotated[user_model.User, Depends(deps.get_current_user)],
+) -> schemas.UserResponse:
+    try:
+        return service.update_user_profile(db, current_user.id, update_data)
+    except exceptions.UserNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
+        ) from exc
+    except exceptions.UserConflictError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc

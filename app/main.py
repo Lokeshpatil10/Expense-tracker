@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.logging import setup_logging, get_logger
+
 from app.api import auth, users
+from app.core import logging
 
 # Initialize logging (dev mode by default)
-setup_logging()
-logger = get_logger("main")
+logging.setup_logging()
+logger = logging.get_logger("main")
 
 app = FastAPI(title="ExpenseFlow")
 
@@ -18,9 +19,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 @app.get("/health")
-def health_check():
+def health_check_endpoint() -> dict[str, str]:
     return {"status": "ok"}
+
 
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")

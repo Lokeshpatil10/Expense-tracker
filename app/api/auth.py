@@ -1,36 +1,66 @@
 from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.auth.schemas import UserRegister, UserLogin, GoogleAuthRequest, Token
-from app.auth import service as auth_service
-from app.auth.security import create_access_token
+from app import database
+from app.api import deps
+from app.auth import exceptions, schemas, service
+from app.models import user as user_model
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
-@router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
-def register(user_data: UserRegister, db: Annotated[Session, Depends(get_db)]):
-    user, error = auth_service.register_user(db, user_data)
-    if error:
-        if error == "Email already registered":
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=error)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
-    access_token = create_access_token({"sub": str(user.id)})
-    return {"access_token": access_token, "token_type": "bearer"}
 
-@router.post("/login", response_model=Token)
-def login(user_data: UserLogin, db: Annotated[Session, Depends(get_db)]):
-    user, error = auth_service.authenticate_user(db, user_data)
-    if error:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=error)
-    access_token = create_access_token({"sub": str(user.id)})
-    return {"access_token": access_token, "token_type": "bearer"}
+def _build_token_response(user: user_model.User) -> schemas.Token:
+    return schemas.Token(access_token=service.issue_access_token(user.id))
 
-@router.post("/google", response_model=Token)
-def google_auth(google_request: GoogleAuthRequest, db: Annotated[Session, Depends(get_db)]):
-    user, error = auth_service.authenticate_google_user(db, google_request)
-    if error:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=error)
-    access_token = create_access_token({"sub": str(user.id)})
-    return {"access_token": access_token, "token_type": "bearer"}
+
+@router.post(
+    "/register", response_model=schemas.Token, status_code=status.HTTP_201_CREATED
+)
+def register_endpoint(
+    user_data: schemas.UserRegister,
+    db: Annotated[Session, Depends(database.get_db)],
+) -> schemas.Token:
+    try:
+        user = service.register_user(db, user_data)
+    except exceptions.EmailAlreadyRegisteredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(exc)
+        ) from exc
+    return _build_token_response(user)
+
+
+@router.post("/login", response_model=schemas.Token)
+def login_endpoint(
+    user_data: schemas.UserLogin,
+    db: Annotated[Session, Depends(database.get_db)],
+) -> schemas.Token:
+    try:
+        user = service.authenticate_user(db, user_data)
+    except exceptions.AuthenticationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)
+        ) from exc
+    return _build_token_response(user)
+
+
+@router.post("/google", response_model=schemas.Token)
+def google_auth_endpoint(
+    google_request: schemas.GoogleAuthRequest,
+    db: Annotated[Session, Depends(database.get_db)],
+) -> schemas.Token:
+    try:
+        user = service.authenticate_google_user(db, google_request)
+    except exceptions.AuthenticationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=str(exc)
+        ) from exc
+    return _build_token_response(user)
+
+
+@router.post("/logout", response_model=schemas.LogoutResponse)
+def logout_endpoint(
+    current_user: Annotated[user_model.User, Depends(deps.get_current_user)],
+) -> schemas.LogoutResponse:
+    return schemas.LogoutResponse(message="Logged out successfully")
