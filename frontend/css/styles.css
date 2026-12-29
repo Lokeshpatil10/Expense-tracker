@@ -58,6 +58,8 @@ body {
 }
 .field input:focus,
 .field select:focus { outline: none; border-color: var(--primary); }
+.field input:disabled,
+.field select:disabled { background: #f3f4f6; color: var(--muted); cursor: not-allowed; }
 
 .btn {
   width: 100%; padding: 11px; border: none; border-radius: 8px;
@@ -172,6 +174,14 @@ body {
 .cell-wrap { max-width: 240px; overflow-wrap: anywhere; }
 .amount-cell { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.amount-negative { color: var(--danger); font-weight: 600; }
+.progress-bar {
+  width: 100%; min-width: 90px; height: 8px; background: #e5e7eb;
+  border-radius: 999px; overflow: hidden;
+}
+.progress-fill { height: 100%; background: var(--primary); }
+.progress-fill.over { background: var(--danger); }
+.progress-label { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
 
 .pagination {
   display: flex; align-items: center; justify-content: space-between;

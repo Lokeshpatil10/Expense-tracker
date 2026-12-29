@@ -64,4 +64,12 @@ const api = {
     }),
   deleteTransaction: (transactionId) =>
     apiRequest(`/transactions/${transactionId}`, { method: "DELETE" }),
+
+  getBudgets: (params = {}) => apiRequest(`/budgets${buildQuery(params)}`),
+  createBudget: (payload) =>
+    apiRequest("/budgets", { method: "POST", body: JSON.stringify(payload) }),
+  updateBudget: (budgetId, payload) =>
+    apiRequest(`/budgets/${budgetId}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deleteBudget: (budgetId) =>
+    apiRequest(`/budgets/${budgetId}`, { method: "DELETE" }),
 };

@@ -14,7 +14,7 @@
 - Use database transactions for operations that write multiple related rows.
 - Use constraints for row-level invariants; use service validation/transaction logic for cross-row rules.
 - Avoid storing values that can be reliably derived (e.g. amount spent, paid participant count).
-- Deleting a category clears the category reference on historical transactions.
+- Deleting a category clears the category reference on historical transactions and deletes its budgets.
 - Use `NUMERIC` for amounts and explicit ISO currency codes.
 - The schema includes operational fields required by LLD: notification delivery state and transactional outbox.
 
@@ -129,7 +129,7 @@ A category can exist without a budget. Deleting a category sets the category ref
 |---|---|---:|---|
 | `id` | UUID | No | Primary key |
 | `user_id` | UUID | No | FK -> users.id |
-| `category_id` | UUID | No | FK -> categories.id |
+| `category_id` | UUID | No | FK -> categories.id; deleting category cascades budgets |
 | `limit_amount` | NUMERIC(14,2) | No | Must be greater than zero |
 | `currency` | CHAR(3) | No | Budget currency |
 | `period_start` | DATE | No | Inclusive start |
@@ -142,6 +142,7 @@ A category can exist without a budget. Deleting a category sets the category ref
 - `CHECK (limit_amount > 0)`.
 - `CHECK (period_end >= period_start)`.
 - Prevent duplicate budgets for the same user/category/period.
+- V1 represents one calendar month per budget; API accepts `month` as `YYYY-MM`.
 - `amount_spent` and `remaining_amount` are calculated from transactions; do not store as authoritative columns.
 
 ### 3.6 `budget_thresholds`
@@ -334,7 +335,7 @@ Create indexes based on actual query patterns and verify with `EXPLAIN ANALYZE`;
 
 - User account deletion should first deactivate the account and follow a deliberate anonymization/retention policy.
 - Do not cascade-delete shared expenses, participant rows, or messages needed by other participants.
-- Category deletion is a hard delete; the foreign key `ON DELETE SET NULL` clears `category_id` on historical transactions.
+- Category deletion is a hard delete; the foreign key `ON DELETE SET NULL` clears `category_id` on historical transactions, and budgets for that category are deleted.
 - Transaction deletion policy must be finalized before implementation: soft delete is safer for auditability and recalculation.
 - Notification and outbox retention/cleanup can be implemented as scheduled maintenance after core behavior is stable.
 

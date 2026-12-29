@@ -144,6 +144,62 @@
         </div>
 
         <div class="card">
+          <h3>Budgets</h3>
+          <form id="budget-form" class="transaction-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="budget-category">Expense category</label>
+                <select id="budget-category" required></select>
+              </div>
+              <div class="field">
+                <label for="budget-month">Month</label>
+                <input type="month" id="budget-month" required />
+              </div>
+              <div class="field">
+                <label for="budget-limit">Limit amount</label>
+                <input type="number" id="budget-limit" step="0.01" min="0.01" required />
+              </div>
+              <div class="field">
+                <label for="budget-currency">Currency</label>
+                <input type="text" id="budget-currency" maxlength="3" required />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" id="budget-submit-btn" class="btn btn-primary">Add Budget</button>
+              <button type="button" id="budget-cancel-btn" class="btn btn-outline hidden">Cancel</button>
+            </div>
+          </form>
+          <div id="budget-message" class="message"></div>
+
+          <h3 class="section-heading">Filter Budgets</h3>
+          <form id="budget-filter-form" class="filter-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="budget-filter-month">Month</label>
+                <input type="month" id="budget-filter-month" />
+              </div>
+              <div class="field">
+                <label for="budget-filter-category">Category</label>
+                <select id="budget-filter-category"></select>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Apply Filters</button>
+              <button type="button" id="budget-filter-clear-btn" class="btn btn-outline">Clear</button>
+            </div>
+          </form>
+
+          <h3 class="section-heading">Monthly Budgets</h3>
+          <div id="budget-summary" class="muted-text"></div>
+          <div id="budget-list"></div>
+          <div id="budget-pagination" class="pagination hidden">
+            <button id="budget-prev-btn" class="btn btn-outline" type="button">Previous</button>
+            <span id="budget-page-info"></span>
+            <button id="budget-next-btn" class="btn btn-outline" type="button">Next</button>
+          </div>
+        </div>
+
+        <div class="card">
           <h3 id="transaction-form-title">Add Transaction</h3>
           <form id="transaction-form" class="transaction-form">
             <div class="form-grid">
@@ -246,6 +302,7 @@
   <script src="js/login.js"></script>
   <script src="js/categories.js"></script>
   <script src="js/transactions.js"></script>
+  <script src="js/budgets.js"></script>
   <script src="js/availableFunds.js"></script>
 </body>
 </html>

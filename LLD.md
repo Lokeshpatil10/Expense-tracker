@@ -149,9 +149,11 @@ flowchart TD
 | Categories | `POST /api/v1/categories` | name, type | Authenticated |
 | Categories | `PATCH /api/v1/categories/{id}` | Update name/type (type changes blocked while transactions use it) | Owner only |
 | Categories | `DELETE /api/v1/categories/{id}` | Delete category and clear transaction links | Owner only |
-| Budgets | `GET /api/v1/budgets` | Period/category filters | Authenticated |
-| Budgets | `POST /api/v1/budgets` | category, limit, period, thresholds | Authenticated |
-| Budgets | `PATCH /api/v1/budgets/{id}` | Update limit/thresholds | Owner only |
+| Budgets | `GET /api/v1/budgets` | month/category filters, pagination | Authenticated |
+| Budgets | `POST /api/v1/budgets` | category, month, limit, currency | Authenticated |
+| Budgets | `GET /api/v1/budgets/{id}` | Budget detail with calculated progress | Owner only |
+| Budgets | `PATCH /api/v1/budgets/{id}` | Update limit/currency | Owner only |
+| Budgets | `DELETE /api/v1/budgets/{id}` | Delete budget | Owner only |
 | Analytics | `GET /api/v1/analytics/monthly?month=YYYY-MM` | Monthly metrics | Authenticated |
 | Shared expenses | `POST /api/v1/shared-expenses` | title, total, currency, split method, participants/shares | Authenticated |
 | Shared expenses | `GET /api/v1/shared-expenses` | Expenses involving current user | Participant |
@@ -408,7 +410,7 @@ Implement in vertical slices: each milestone should include schema/migration, se
 1. **Foundation:** repository, configuration, environment variables, FastAPI app, PostgreSQL connection, SQLAlchemy, Alembic, health endpoint, test setup.
 2. **Authentication and users:** registration, password hashing, login/session strategy, current-user dependency, profile/preferences, authorization tests.
 3. **Categories and transactions:** category CRUD, transaction CRUD, ownership checks, validation, pagination, transaction filters.
-4. **Budgets:** budget CRUD, period calculations, spending progress, threshold configuration, concurrency-safe alert-event uniqueness.
+4. **Budgets:** budget CRUD, monthly period calculations, spending progress, and simple budget UI. Threshold configuration, alert-event uniqueness, and notifications are implemented in Stage 5.
 5. **Notifications and background jobs:** notification persistence, outbox dispatcher, Celery worker, email adapter, retry/idempotency tests.
 6. **Analytics and dashboard:** monthly summaries, category aggregation, dashboard endpoint, cache only after measuring query needs.
 7. **Search and CSV export:** combined filters, CSV correctness, async export for large histories.
@@ -431,7 +433,7 @@ Implement in vertical slices: each milestone should include schema/migration, se
 - Exact password-hashing library and OAuth account-linking policy.
 - Whether transaction deletion is soft delete or hard delete with audit retention.
 - Default category seeding and category ownership strategy.
-- Budget period model and whether custom periods are supported in V1.
+- Budget period model: V1 uses explicit calendar months (`YYYY-MM`); custom periods and recurrence are deferred.
 - Exact CSV size threshold for background export.
 - Email provider and currency-rate provider.
 - Payment provider and webhook contract (later phase).

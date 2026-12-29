@@ -2,6 +2,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+import app.budgets.repository
 import app.transactions.repository
 from app.categories import exceptions, repository, schemas
 from app.models import category as category_model
@@ -95,14 +96,19 @@ def update_category(
             raise exceptions.CategoryAlreadyExistsError("Category already exists")
 
     if update_data.type is not None and update_data.type != category.type:
-        if (
+        has_transactions = (
             app.transactions.repository.count_transactions_for_category(
                 db, user_id, category_id
             )
             > 0
-        ):
+        )
+        has_budgets = (
+            app.budgets.repository.count_budgets_for_category(db, user_id, category_id)
+            > 0
+        )
+        if has_transactions or has_budgets:
             raise exceptions.CategoryTypeChangeNotAllowedError(
-                "Category type cannot be changed while transactions use it"
+                "Category type cannot be changed while transactions or budgets use it"
             )
 
     updated = repository.update_category(
@@ -124,5 +130,6 @@ def delete_category(db: Session, user_id: UUID, category_id: UUID) -> None:
     app.transactions.repository.clear_category_from_transactions(
         db, user_id, category_id
     )
+    app.budgets.repository.delete_budgets_for_category(db, user_id, category_id)
     repository.delete_category(db, category)
     db.commit()

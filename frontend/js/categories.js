@@ -71,6 +71,9 @@ async function refreshTransactions() {
   if (typeof loadTransactions === "function") {
     await loadTransactions();
   }
+  if (typeof loadBudgets === "function") {
+    await loadBudgets();
+  }
 }
 
 function renderCategoryList() {

@@ -307,6 +307,7 @@ async function deleteTransaction(transaction) {
     }
     showTransactionMessage("Transaction deleted.", "success");
     await loadTransactions();
+    if (typeof loadBudgets === "function") await loadBudgets();
     if (typeof loadAvailableFunds === "function") await loadAvailableFunds();
   } catch (err) {
     showTransactionMessage(err.message, "error");
@@ -356,6 +357,7 @@ async function handleTransactionSubmit(event) {
     }
     resetTransactionForm();
     await loadTransactions();
+    if (typeof loadBudgets === "function") await loadBudgets();
     if (typeof loadAvailableFunds === "function") await loadAvailableFunds();
   } catch (err) {
     showTransactionMessage(err.message, "error");

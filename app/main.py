@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, categories, transactions, users
+from app.api import auth, budgets, categories, transactions, users
 from app.core import errors, logging
 
 # Initialize logging (dev mode by default)
@@ -27,6 +27,7 @@ def health_check_endpoint() -> dict[str, str]:
 
 
 app.include_router(auth.router, prefix="/api/v1")
+app.include_router(budgets.router, prefix="/api/v1")
 app.include_router(categories.router, prefix="/api/v1")
 app.include_router(transactions.router, prefix="/api/v1")
 app.include_router(users.router, prefix="/api/v1")
