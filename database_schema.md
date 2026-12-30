@@ -152,11 +152,11 @@ Stores configurable alert percentages for each budget.
 | Column | Type | Null? | Rules / purpose |
 |---|---|---:|---|
 | `id` | UUID | No | Primary key |
-| `budget_id` | UUID | No | FK -> budgets.id |
-| `threshold_percent` | NUMERIC(5,2) | No | e.g. 75.00, 90.00, 100.00 |
+| `budget_id` | UUID | No | FK -> budgets.id, ON DELETE CASCADE |
+| `threshold_percent` | NUMERIC(5,2) | No | e.g. 75.00, 90.00, 100.00, 150.00 |
 | `is_enabled` | BOOLEAN | No | Default true |
 
-Unique: (`budget_id`, `threshold_percent`). Check threshold is greater than 0 (and normally <= 100, unless over-budget thresholds are deliberately supported).
+Unique: (`budget_id`, `threshold_percent`). Check `0 < threshold_percent <= 999.99`; over-budget thresholds are supported. New and existing budgets default to 75, 90, and 100 unless configured otherwise.
 
 ### 3.7 `budget_alert_events`
 
@@ -165,10 +165,10 @@ Records that a threshold was crossed in a budget period, preventing duplicate lo
 | Column | Type | Null? | Rules / purpose |
 |---|---|---:|---|
 | `id` | UUID | No | Primary key |
-| `budget_id` | UUID | No | FK -> budgets.id |
+| `budget_id` | UUID | No | FK -> budgets.id, ON DELETE CASCADE |
 | `threshold_percent` | NUMERIC(5,2) | No | Threshold crossed |
 | `crossed_at` | TIMESTAMPTZ | No | Time detected |
-| `notification_id` | UUID | Yes | FK -> notifications.id, added after notifications table exists |
+| `notification_id` | UUID | Yes | FK -> notifications.id, ON DELETE SET NULL |
 
 Unique: (`budget_id`, `threshold_percent`). Because each budget row represents one specific period, this key prevents duplicate alert events for that period. If budgets are later reused across periods, include a period identifier in the uniqueness key.
 
@@ -242,9 +242,9 @@ Only participants may retrieve or send messages for an expense. Message history 
 | `type` | VARCHAR(40) | No | e.g. `budget_threshold`, `payment_submitted`, `payment_confirmed` |
 | `title` | VARCHAR(150) | No | Display title |
 | `message` | TEXT | No | Display content |
-| `related_expense_id` | UUID | Yes | FK -> shared_expenses.id |
+| `related_expense_id` | UUID | Yes | Optional shared-expense link; FK added with shared expenses |
 | `dedupe_key` | VARCHAR(180) | Yes | Unique logical event key; unique when non-null |
-| `delivery_status` | VARCHAR(16) | No | `pending`, `processing`, `sent`, `failed` |
+| `delivery_status` | VARCHAR(16) | No | `pending`, `processing`, `sent`, `failed`, `skipped` |
 | `processing_started_at` | TIMESTAMPTZ | Yes | Worker claim/lease timestamp |
 | `attempt_count` | INTEGER | No | Default 0 |
 | `sent_at` | TIMESTAMPTZ | Yes | Successful delivery time |
@@ -252,7 +252,8 @@ Only participants may retrieve or send messages for an expense. Message history 
 | `created_at` | TIMESTAMPTZ | No | Default now |
 
 **Important distinction**
-- `delivery_status` describes delivery processing.
+- `delivery_status` describes email delivery processing.
+- `skipped` means there was no recipient email or email delivery was disabled; the in-app notification still exists.
 - `is_read` describes whether the user has read the notification.
 - A notification can be `sent` and still unread.
 - A notification can be stored and available in-app even if email delivery fails.
@@ -265,9 +266,9 @@ Reliable bridge between committed database changes and asynchronous work.
 | Column | Type | Null? | Rules / purpose |
 |---|---|---:|---|
 | `id` | UUID | No | Primary key |
-| `aggregate_type` | VARCHAR(50) | No | e.g. `transaction`, `shared_expense` |
+| `aggregate_type` | VARCHAR(50) | No | e.g. `notification` |
 | `aggregate_id` | UUID | No | ID of business record |
-| `event_type` | VARCHAR(80) | No | e.g. `transaction.created` |
+| `event_type` | VARCHAR(80) | No | e.g. `notification.email.requested` |
 | `payload` | JSONB | No | Minimal event metadata/IDs |
 | `status` | VARCHAR(16) | No | `pending`, `published`, `failed` |
 | `attempt_count` | INTEGER | No | Default 0 |

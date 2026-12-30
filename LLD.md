@@ -150,9 +150,9 @@ flowchart TD
 | Categories | `PATCH /api/v1/categories/{id}` | Update name/type (type changes blocked while transactions use it) | Owner only |
 | Categories | `DELETE /api/v1/categories/{id}` | Delete category and clear transaction links | Owner only |
 | Budgets | `GET /api/v1/budgets` | month/category filters, pagination | Authenticated |
-| Budgets | `POST /api/v1/budgets` | category, month, limit, currency | Authenticated |
-| Budgets | `GET /api/v1/budgets/{id}` | Budget detail with calculated progress | Owner only |
-| Budgets | `PATCH /api/v1/budgets/{id}` | Update limit/currency | Owner only |
+| Budgets | `POST /api/v1/budgets` | category, month, limit, currency, optional thresholds (default 75/90/100) | Authenticated |
+| Budgets | `GET /api/v1/budgets/{id}` | Budget detail with calculated progress and thresholds | Owner only |
+| Budgets | `PATCH /api/v1/budgets/{id}` | Update limit/currency/thresholds | Owner only |
 | Budgets | `DELETE /api/v1/budgets/{id}` | Delete budget | Owner only |
 | Analytics | `GET /api/v1/analytics/monthly?month=YYYY-MM` | Monthly metrics | Authenticated |
 | Shared expenses | `POST /api/v1/shared-expenses` | title, total, currency, split method, participants/shares | Authenticated |
@@ -161,8 +161,8 @@ flowchart TD
 | Shared expenses | `PATCH /api/v1/shared-expenses/{id}/participants/me/payment` | Report own payment | Participant |
 | Shared expenses | `PATCH /api/v1/shared-expenses/{id}/participants/{user_id}/confirm` | Creator confirms participant payment | Creator only |
 | Messages | `GET /api/v1/shared-expenses/{id}/messages` | Paginated history | Participant |
-| Notifications | `GET /api/v1/notifications` | List current user's notifications | Authenticated |
-| Notifications | `PATCH /api/v1/notifications/{id}/read` | Mark read | Recipient only |
+| Notifications | `GET /api/v1/notifications` | Paginated list, optional `is_read` filter, unread count | Authenticated |
+| Notifications | `PATCH /api/v1/notifications/{id}/read` | Mark read, idempotent | Recipient only |
 | Currency | `GET /api/v1/currency/convert?from=USD&to=INR&amount=10` | Convert using cached/current rate | Authenticated |
 | Export | `GET /api/v1/transactions/export?format=csv` | Export filtered transactions | Authenticated |
 
@@ -234,13 +234,14 @@ Persist before broadcast; WebSocket is a delivery channel, not the message store
 
 ### 5.5 Notification lifecycle
 
-1. A committed business event requests a notification.
+1. A committed business event requests a notification inside the same database transaction as the business write.
 2. Notification service creates one logical notification using a deduplication key.
-3. Notification starts with `delivery_status = pending`.
-4. Worker claims it, marks `processing`, and attempts delivery.
-5. On success, mark `sent` and set `sent_at`; on retryable failure, record attempt and retry with backoff; on permanent failure, mark `failed`.
-6. `is_read` is independent of delivery status.
-7. Online users may receive WebSocket delivery; offline users can fetch persisted notifications later.
+3. If the recipient has an email and email delivery is enabled, the notification starts with `delivery_status = pending` and a minimal outbox event is inserted in the same transaction. Otherwise it starts as `skipped` and no outbox row is created.
+4. The outbox dispatcher (Celery Beat) publishes pending events to the email worker and marks them published.
+5. Worker claims the notification, marks `processing`, and attempts email delivery.
+6. On success, mark `sent` and set `sent_at`; on retryable failure, return to `pending` and retry with backoff; on permanent failure, mark `failed`.
+7. `is_read` is independent of delivery status. In-app notifications are available through HTTP regardless of email delivery.
+8. Online WebSocket delivery is deferred to the real-time stage; users fetch persisted notifications over HTTP.
 
 ## 6. Background processing design
 
@@ -254,6 +255,7 @@ Use Celery with Redis as broker for work that should not delay the HTTP response
 Keep core writes synchronous: the API must not report a transaction/shared expense as successful until the database commit succeeds.
 
 ### Reliability
+- Outbox events are created in the same transaction as notifications. Celery Beat runs `dispatch_outbox_events` every 5 seconds to publish pending rows; duplicate publishes are safe because workers claim notifications atomically.
 - Use exponential backoff for temporary provider/network failures.
 - Do not retry permanent errors indefinitely.
 - Tasks must be idempotent.
@@ -410,8 +412,8 @@ Implement in vertical slices: each milestone should include schema/migration, se
 1. **Foundation:** repository, configuration, environment variables, FastAPI app, PostgreSQL connection, SQLAlchemy, Alembic, health endpoint, test setup.
 2. **Authentication and users:** registration, password hashing, login/session strategy, current-user dependency, profile/preferences, authorization tests.
 3. **Categories and transactions:** category CRUD, transaction CRUD, ownership checks, validation, pagination, transaction filters.
-4. **Budgets:** budget CRUD, monthly period calculations, spending progress, and simple budget UI. Threshold configuration, alert-event uniqueness, and notifications are implemented in Stage 5.
-5. **Notifications and background jobs:** notification persistence, outbox dispatcher, Celery worker, email adapter, retry/idempotency tests.
+4. **Budgets:** budget CRUD, monthly period calculations, spending progress, threshold configuration, and budget UI.
+5. **Notifications and background jobs:** alert evaluation, notification persistence, outbox dispatcher, Celery worker/Beat, SMTP email adapter, retry/idempotency tests, and in-app notification center.
 6. **Analytics and dashboard:** monthly summaries, category aggregation, dashboard endpoint, cache only after measuring query needs.
 7. **Search and CSV export:** combined filters, CSV correctness, async export for large histories.
 8. **Shared expenses:** create expense, split calculations, participant authorization, atomic persistence, creator participant, payment-status workflow.

@@ -2,7 +2,7 @@ import calendar
 import re
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Annotated, Optional
 from uuid import UUID
 
 from pydantic import (
@@ -15,7 +15,20 @@ from pydantic import (
 )
 
 MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
-NON_NULLABLE_UPDATE_FIELDS = ("limit_amount", "currency")
+NON_NULLABLE_UPDATE_FIELDS = ("limit_amount", "currency", "thresholds")
+DEFAULT_THRESHOLDS = (Decimal("75.00"), Decimal("90.00"), Decimal("100.00"))
+MAX_THRESHOLDS = 10
+ThresholdValue = Annotated[Decimal, Field(gt=0, le=Decimal("999.99"), decimal_places=2)]
+
+
+def _validate_thresholds(value: Optional[list[Decimal]]) -> Optional[list[Decimal]]:
+    if value is None:
+        return None
+    if len(value) > MAX_THRESHOLDS:
+        raise ValueError(f"At most {MAX_THRESHOLDS} thresholds are allowed")
+    if len(set(value)) != len(value):
+        raise ValueError("Thresholds must not contain duplicates")
+    return sorted(value)
 
 
 def parse_budget_month(month: str) -> tuple[date, date]:
@@ -48,6 +61,9 @@ class BudgetCreate(BaseModel):
     month: str
     limit_amount: Decimal = Field(..., gt=0, max_digits=14, decimal_places=2)
     currency: Optional[str] = None
+    thresholds: list[ThresholdValue] = Field(
+        default_factory=lambda: list(DEFAULT_THRESHOLDS)
+    )
 
     @field_validator("month")
     @classmethod
@@ -61,17 +77,30 @@ class BudgetCreate(BaseModel):
     def validate_currency(cls, value: Optional[str]) -> Optional[str]:
         return _validate_currency(value)
 
+    @field_validator("thresholds")
+    @classmethod
+    def validate_thresholds(cls, value: list[Decimal]) -> list[Decimal]:
+        return _validate_thresholds(value) or []
+
 
 class BudgetUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     limit_amount: Optional[Decimal] = Field(None, gt=0, max_digits=14, decimal_places=2)
     currency: Optional[str] = None
+    thresholds: Optional[list[ThresholdValue]] = None
 
     @field_validator("currency")
     @classmethod
     def validate_currency(cls, value: Optional[str]) -> Optional[str]:
         return _validate_currency(value)
+
+    @field_validator("thresholds")
+    @classmethod
+    def validate_thresholds(
+        cls, value: Optional[list[Decimal]]
+    ) -> Optional[list[Decimal]]:
+        return _validate_thresholds(value)
 
     @model_validator(mode="after")
     def reject_null_for_required_fields(self) -> "BudgetUpdate":
@@ -95,6 +124,7 @@ class BudgetRead(BaseModel):
     period_end: date
     amount_spent: Decimal
     remaining_amount: Decimal
+    thresholds: list[Decimal] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 
@@ -104,7 +134,11 @@ class BudgetRead(BaseModel):
         "remaining_amount",
     )
     def serialize_amounts(self, value: Decimal) -> str:
-        return f"{value:.2f}"
+        return f"{value}"
+
+    @field_serializer("thresholds")
+    def serialize_thresholds(self, values: list[Decimal]) -> list[float]:
+        return [float(value) for value in values]
 
 
 class BudgetListResponse(BaseModel):

@@ -1,0 +1,4 @@
+backend: uvicorn app.main:app --reload --port 8000
+frontend: python -m http.server 5173 --directory frontend
+worker: celery -A app.background.celery_app:celery_app worker --loglevel=info
+beat: celery -A app.background.celery_app:celery_app beat --loglevel=info

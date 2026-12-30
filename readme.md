@@ -2,7 +2,7 @@
 
 ExpenseFlow is a multi-user personal finance and expense-sharing application. It is a modular monolith built with Python, FastAPI, PostgreSQL, SQLAlchemy 2.x, Alembic, Celery + Redis, and FastAPI WebSockets.
 
-This repository currently implements **Slice 1 — Authentication & Users** (see "Features implemented" below). Later slices (transactions, categories, budgets, shared expenses, settlements, notifications) are designed but not yet implemented.
+This repository currently implements authentication, categories, transactions/search, available funds, budgets, and budget-threshold notifications. Analytics and shared expenses are not yet implemented.
 
 ---
 
@@ -95,6 +95,10 @@ Edit `.env`:
 | `FRONTEND_URL` | CORS allowed origin | `http://localhost:5173` |
 | `CELERY_BROKER_URL` | Redis broker URL | `redis://localhost:6379/0` |
 | `CELERY_RESULT_BACKEND` | Redis result backend | `redis://localhost:6379/0` |
+| `EMAIL_ENABLED` | Enable notification email delivery | `false` |
+| `SMTP_HOST` / `SMTP_PORT` | SMTP server | `smtp.gmail.com` / `587` |
+| `SMTP_USER` / `SMTP_PASSWORD` | SMTP credentials | app-specific credentials |
+| `SMTP_FROM_EMAIL` | Sender address | `noreply@expenseflow.app` |
 | `ENV` | `development` / `production` | `development` |
 | `LOG_LEVEL` | Logging level | `DEBUG` |
 
@@ -113,8 +117,6 @@ Run migrations:
 alembic upgrade head
 ```
 
-**SQLite (dev/test):** No migration needed; tables are created by tests via `conftest.py`. Set `DATABASE_URL=sqlite:///./test.db`.
-
 ### 4. Google OAuth setup (for Google Sign-In)
 
 1. Go to Google Cloud Console → APIs & Services → Credentials.
@@ -128,6 +130,40 @@ alembic upgrade head
 ---
 
 ## Running the application
+
+### One command (Overmind + Makefile)
+
+Install Overmind once (macOS):
+
+```bash
+brew install overmind
+```
+
+Start Redis, backend, frontend, Celery Worker, and Celery Beat together:
+
+```bash
+make dev
+```
+
+- Frontend: `http://localhost:5173`
+- API: `http://localhost:8000`
+- Combined logs from all processes appear in one terminal with process prefixes and timestamps.
+- Press `Ctrl+C` to stop the app processes. Redis stays running.
+
+Useful commands:
+
+```bash
+make start              # run all processes in the background
+make logs               # follow combined logs from the background instance
+make status             # show process statuses
+make stop               # stop Overmind processes and Redis
+make restart-backend    # restart one process (backend, frontend, worker, beat)
+make connect-backend    # attach to one process (detach with Ctrl+B then D)
+make migrate            # run alembic upgrade head
+make test               # run pytest
+```
+
+The Makefile adds `venv/bin` to `PATH`, so activate the virtualenv first only if it lives somewhere else.
 
 ### Backend
 ```bash
@@ -145,10 +181,19 @@ python -m http.server 5173
 ```
 Then open `http://localhost:5173`.
 
-### Celery worker (optional, later slices)
+### Redis, Celery worker and Beat (notifications/email)
+Start Redis:
 ```bash
-celery -A app.celery_app worker --loglevel=info
+docker compose up -d redis
 ```
+
+Run the worker and scheduler as separate processes:
+```bash
+celery -A app.background.celery_app:celery_app worker --loglevel=info
+celery -A app.background.celery_app:celery_app beat --loglevel=info
+```
+
+Set `EMAIL_ENABLED=true` and configure SMTP variables to send notification emails. Without a recipient email or with email disabled, notifications remain available in-app with `delivery_status = skipped`.
 
 ---
 

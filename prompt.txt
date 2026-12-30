@@ -1,4 +1,0 @@
-Confirm we use existing income transactions and do not add a separate user-level income field. yes i mean income type from transactions
-Should opening funds allow >= 0 only, or negative values too? any value is allowed
-Confirm storing opening_funds_currency separately and computing the balance only for matching-currency transactions. yes
-Confirm the summary shows null/prompt when opening funds are unset, instead of guessing from income/expenses alone. yes

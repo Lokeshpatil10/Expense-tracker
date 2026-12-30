@@ -72,4 +72,9 @@ const api = {
     apiRequest(`/budgets/${budgetId}`, { method: "PATCH", body: JSON.stringify(payload) }),
   deleteBudget: (budgetId) =>
     apiRequest(`/budgets/${budgetId}`, { method: "DELETE" }),
+
+  getNotifications: (params = {}) =>
+    apiRequest(`/notifications${buildQuery(params)}`),
+  markNotificationRead: (notificationId) =>
+    apiRequest(`/notifications/${notificationId}/read`, { method: "PATCH" }),
 };

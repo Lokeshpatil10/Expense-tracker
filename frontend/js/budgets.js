@@ -17,6 +17,35 @@ function currentMonthString() {
   return todayLocalDateString().slice(0, 7);
 }
 
+function parseBudgetThresholdsInput(value) {
+  const trimmed = value.trim();
+  if (!trimmed) return { thresholds: [] };
+
+  const parts = trimmed.split(",").map((part) => part.trim()).filter(Boolean);
+  if (parts.length > 10) {
+    return { error: "At most 10 thresholds are allowed." };
+  }
+
+  const thresholds = [];
+  for (const part of parts) {
+    if (!/^\d+(\.\d{1,2})?$/.test(part)) {
+      return {
+        error: "Thresholds must be positive numbers with up to 2 decimals.",
+      };
+    }
+    const threshold = Number(part);
+    if (!Number.isFinite(threshold) || threshold <= 0 || threshold > 999.99) {
+      return { error: "Thresholds must be greater than 0 and at most 999.99." };
+    }
+    if (thresholds.includes(threshold)) {
+      return { error: "Thresholds must not contain duplicates." };
+    }
+    thresholds.push(threshold);
+  }
+  thresholds.sort((a, b) => a - b);
+  return { thresholds };
+}
+
 function populateBudgetCategoryOptions() {
   const select = document.getElementById("budget-category");
   if (!select) return;
@@ -77,6 +106,7 @@ function resetBudgetForm() {
   const categorySelect = document.getElementById("budget-category");
   const monthInput = document.getElementById("budget-month");
   const currencyInput = document.getElementById("budget-currency");
+  const thresholdsInput = document.getElementById("budget-thresholds");
   const submitButton = document.getElementById("budget-submit-btn");
   const cancelButton = document.getElementById("budget-cancel-btn");
 
@@ -89,6 +119,7 @@ function resetBudgetForm() {
     currencyInput.value =
       (currentUser && currentUser.preferred_currency) || "INR";
   }
+  if (thresholdsInput) thresholdsInput.value = "75, 90, 100";
   if (submitButton) submitButton.textContent = "Add Budget";
   if (cancelButton) cancelButton.classList.add("hidden");
 
@@ -109,6 +140,7 @@ function startEditBudget(budget) {
   const monthInput = document.getElementById("budget-month");
   const limitInput = document.getElementById("budget-limit");
   const currencyInput = document.getElementById("budget-currency");
+  const thresholdsInput = document.getElementById("budget-thresholds");
   const submitButton = document.getElementById("budget-submit-btn");
   const cancelButton = document.getElementById("budget-cancel-btn");
 
@@ -123,6 +155,9 @@ function startEditBudget(budget) {
   }
   if (limitInput) limitInput.value = budget.limit_amount;
   if (currencyInput) currencyInput.value = budget.currency;
+  if (thresholdsInput) {
+    thresholdsInput.value = (budget.thresholds || []).join(", ");
+  }
   if (submitButton) submitButton.textContent = "Update Budget";
   if (cancelButton) cancelButton.classList.remove("hidden");
   showBudgetMessage("", "info");
@@ -187,6 +222,7 @@ function renderBudgetList(items) {
     "Spent",
     "Remaining",
     "Progress",
+    "Thresholds",
     "Actions",
   ].forEach((label) => {
     const th = document.createElement("th");
@@ -222,6 +258,14 @@ function renderBudgetList(items) {
       )
     );
     row.appendChild(createBudgetProgressCell(budget));
+    const thresholdLabels = (budget.thresholds || []).map(
+      (threshold) => `${threshold}%`
+    );
+    row.appendChild(
+      createBudgetTextCell(
+        thresholdLabels.length ? thresholdLabels.join(", ") : "Off"
+      )
+    );
 
     const actionsCell = document.createElement("td");
     const actions = document.createElement("div");
@@ -256,6 +300,9 @@ function renderBudgetList(items) {
         }
         showBudgetMessage("Budget deleted.", "success");
         await loadBudgets();
+        if (typeof loadNotifications === "function") {
+          await loadNotifications();
+        }
       } catch (err) {
         deleteButton.disabled = false;
         showBudgetMessage(err.message, "error");
@@ -349,6 +396,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const monthInput = document.getElementById("budget-month");
       const limitInput = document.getElementById("budget-limit");
       const currencyInput = document.getElementById("budget-currency");
+      const thresholdsInput = document.getElementById("budget-thresholds");
       const submitButton = document.getElementById("budget-submit-btn");
 
       const limit = limitInput.value.trim();
@@ -362,6 +410,14 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
+      const thresholdResult = parseBudgetThresholdsInput(
+        thresholdsInput ? thresholdsInput.value : ""
+      );
+      if (thresholdResult.error) {
+        showBudgetMessage(thresholdResult.error, "error");
+        return;
+      }
+
       submitButton.disabled = true;
       try {
         const editing = budgetState.editingBudget;
@@ -369,6 +425,7 @@ document.addEventListener("DOMContentLoaded", () => {
           await api.updateBudget(editing.id, {
             limit_amount: limit,
             currency,
+            thresholds: thresholdResult.thresholds,
           });
           resetBudgetForm();
           await loadBudgets();
@@ -379,11 +436,15 @@ document.addEventListener("DOMContentLoaded", () => {
             month,
             limit_amount: limit,
             currency,
+            thresholds: thresholdResult.thresholds,
           });
           budgetState.page = 1;
           resetBudgetForm();
           await loadBudgets();
           showBudgetMessage("Budget created.", "success");
+        }
+        if (typeof loadNotifications === "function") {
+          await loadNotifications();
         }
       } catch (err) {
         showBudgetMessage(err.message, "error");

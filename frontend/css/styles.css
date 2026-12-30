@@ -183,6 +183,21 @@ body {
 .progress-fill.over { background: var(--danger); }
 .progress-label { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
 
+.checkbox-label {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 14px; color: var(--muted); margin-bottom: 8px;
+}
+.notification-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.notification-item {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: #fff;
+}
+.notification-item.unread { border-left: 4px solid var(--primary); background: #f8faff; }
+.notification-content { display: flex; flex-direction: column; gap: 4px; }
+.notification-content p { margin: 0; font-size: 14px; }
+.notification-meta { font-size: 12px; color: var(--muted); }
+
 .pagination {
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; margin-top: 12px; font-size: 14px; color: var(--muted);

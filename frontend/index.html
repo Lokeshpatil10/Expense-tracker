@@ -163,6 +163,14 @@
                 <label for="budget-currency">Currency</label>
                 <input type="text" id="budget-currency" maxlength="3" required />
               </div>
+              <div class="field">
+                <label for="budget-thresholds">Alert thresholds (%)</label>
+                <input
+                  type="text"
+                  id="budget-thresholds"
+                  placeholder="75, 90, 100 (blank disables)"
+                />
+              </div>
             </div>
             <div class="form-actions">
               <button type="submit" id="budget-submit-btn" class="btn btn-primary">Add Budget</button>
@@ -196,6 +204,28 @@
             <button id="budget-prev-btn" class="btn btn-outline" type="button">Previous</button>
             <span id="budget-page-info"></span>
             <button id="budget-next-btn" class="btn btn-outline" type="button">Next</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Notifications</h3>
+          <div id="notification-summary" class="muted-text"></div>
+          <form id="notification-filter-form" class="filter-form">
+            <label class="checkbox-label">
+              <input type="checkbox" id="notification-unread-only" />
+              Unread only
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-outline btn-small">Apply</button>
+              <button type="button" id="notification-refresh-btn" class="btn btn-outline btn-small">Refresh</button>
+            </div>
+          </form>
+          <div id="notification-message" class="message"></div>
+          <div id="notification-list"></div>
+          <div id="notification-pagination" class="pagination hidden">
+            <button id="notification-prev-btn" class="btn btn-outline" type="button">Previous</button>
+            <span id="notification-page-info"></span>
+            <button id="notification-next-btn" class="btn btn-outline" type="button">Next</button>
           </div>
         </div>
 
@@ -303,6 +333,7 @@
   <script src="js/categories.js"></script>
   <script src="js/transactions.js"></script>
   <script src="js/budgets.js"></script>
+  <script src="js/notifications.js"></script>
   <script src="js/availableFunds.js"></script>
 </body>
 </html>

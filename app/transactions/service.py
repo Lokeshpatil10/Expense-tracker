@@ -5,9 +5,20 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+import app.budgets.service
 import app.categories.exceptions
 import app.categories.service
 from app.transactions import exceptions, repository, schemas
+
+
+def _budget_context(transaction) -> app.budgets.service.TransactionBudgetContext:
+    return app.budgets.service.TransactionBudgetContext(
+        user_id=transaction.user_id,
+        category_id=transaction.category_id,
+        transaction_type=transaction.type,
+        currency=transaction.currency.strip().upper(),
+        transaction_date=transaction.transaction_date,
+    )
 
 
 def _get_valid_category(
@@ -59,6 +70,9 @@ def create_transaction(
         transaction_date=transaction_data.transaction_date,
         description=transaction_data.description,
         payment_method=transaction_data.payment_method,
+    )
+    app.budgets.service.evaluate_budgets_for_transactions(
+        db, [_budget_context(transaction)]
     )
     db.commit()
     db.refresh(transaction)
@@ -167,7 +181,11 @@ def update_transaction(
     if category_id_was_supplied:
         changes["category_id"] = new_category_id
 
+    old_context = _budget_context(transaction)
     updated = repository.update_transaction(db, transaction, changes)
+    app.budgets.service.evaluate_budgets_for_transactions(
+        db, [old_context, _budget_context(updated)]
+    )
     db.commit()
     db.refresh(updated)
     return schemas.TransactionRead.model_validate(updated)
@@ -177,5 +195,7 @@ def delete_transaction(db: Session, user_id: UUID, transaction_id: UUID) -> None
     transaction = repository.get_transaction_by_id_for_user(db, transaction_id, user_id)
     if not transaction:
         raise exceptions.TransactionNotFoundError("Transaction not found")
+    old_context = _budget_context(transaction)
     repository.delete_transaction(db, transaction)
+    app.budgets.service.evaluate_budgets_for_transactions(db, [old_context])
     db.commit()

@@ -23,12 +23,16 @@ test.db
 *.swo
 
 # Logs
-*.log
+logs
+
+# Local process manager / Celery Beat state
+.overmind.sock
+celerybeat-schedule*
 
 # Testing
 .pytest_cache/
 .coverage
 htmlcov/
 
-
+prompt.txt
 improvements.txt

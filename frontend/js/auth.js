@@ -50,6 +50,9 @@ async function loadDashboard() {
   if (typeof initializeBudgets === "function") {
     await initializeBudgets();
   }
+  if (typeof initializeNotifications === "function") {
+    await initializeNotifications();
+  }
   if (typeof initializeAvailableFunds === "function") {
     await initializeAvailableFunds();
   }
